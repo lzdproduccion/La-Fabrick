@@ -7,15 +7,16 @@ const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
 export const generateLegoMetadata = async (setNumber: string): Promise<LegoMetadata> => {
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
-    contents: `Busca información exacta en https://www.lego.com/es-es sobre el set de LEGO número ${setNumber}. 
+    contents: `Genera información optimizada para YouTube sobre el set de LEGO número ${setNumber}. 
     
-    INSTRUCCIONES DE CONTENIDO:
-    1. TÍTULO: Debe ser muy emocionante, entusiasta y con estilo clickbait de alta calidad. Usa palabras como "¡INCREÍBLE!", "EL MEJOR", "ÉPICO", "IMPRESCINDIBLE".
-    2. DESCRIPCIÓN: Escribe párrafos atractivos que describan las funciones y detalles reales del set.
-    3. HASHTAGS: Añade un SALTO DE LÍNEA doble antes de la lista de hashtags al final de la descripción.
-    4. ETIQUETAS: Una lista de palabras clave separadas por comas.
+    INSTRUCCIONES:
+    1. Utiliza información REAL de https://www.lego.com/es-es para ser preciso con los detalles.
+    2. TÍTULO: Debe ser muy emocionante y entusiasta (estilo clickbait de calidad).
+    3. DESCRIPCIÓN: Escribe párrafos atractivos y entusiastas en ESPAÑOL.
+    4. HASHTAGS: Añade un SALTO DE PÁGINA (doble salto de línea) antes de la lista de hashtags al final de la descripción.
+    5. ETIQUETAS: Una lista de palabras clave separadas por comas.
     
-    Asegúrate de que toda la información sea veraz para el set ${setNumber} y en idioma español.`,
+    Busca específicamente el set LEGO ${setNumber} y genera el contenido en español.`,
     config: {
       tools: [{ googleSearch: {} }],
       responseMimeType: "application/json",
@@ -24,7 +25,7 @@ export const generateLegoMetadata = async (setNumber: string): Promise<LegoMetad
         properties: {
           title: {
             type: Type.STRING,
-            description: "Título SEO muy emocionante con emojis."
+            description: "Título SEO optimizado con mucha emoción y emojis."
           },
           description: {
             type: Type.STRING,
@@ -40,21 +41,30 @@ export const generateLegoMetadata = async (setNumber: string): Promise<LegoMetad
     }
   });
 
-  const result = JSON.parse(response.text || "{}");
+  let result;
+  try {
+    const rawText = response.text || "{}";
+    result = JSON.parse(rawText);
+  } catch (e) {
+    console.error("Error parseando la respuesta de la IA:", e);
+    throw new Error("La respuesta recibida no tiene el formato correcto. Inténtalo de nuevo.");
+  }
   
-  // Extraer fuentes para cumplir con las reglas de Google Search Grounding
   const sources: { title: string; uri: string; }[] = [];
-  const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
-  if (chunks) {
-    chunks.forEach((chunk: any) => {
+  const grounding = response.candidates?.[0]?.groundingMetadata;
+  if (grounding?.groundingChunks) {
+    grounding.groundingChunks.forEach((chunk: any) => {
       if (chunk.web && chunk.web.uri) {
-        sources.push({ title: chunk.web.title || 'Lego.com', uri: chunk.web.uri });
+        sources.push({ 
+          title: chunk.web.title || 'Lego.com', 
+          uri: chunk.web.uri 
+        });
       }
     });
   }
 
   return {
     ...result,
-    sources: sources.filter((v, i, a) => a.findIndex(t => t.uri === v.uri) === i) // Unificar fuentes
+    sources: sources.filter((v, i, a) => a.findIndex(t => t.uri === v.uri) === i)
   } as LegoMetadata;
 };
