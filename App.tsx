@@ -14,7 +14,6 @@ const App: React.FC = () => {
     e.preventDefault();
     if (!setNumber.trim()) return;
 
-    setStatus(AppStatus.IDLE);
     setStatus(AppStatus.LOADING);
     setError(null);
 
@@ -33,7 +32,6 @@ const App: React.FC = () => {
     <div className="min-h-screen bg-gray-100 pb-20">
       {/* Navbar / Header */}
       <header className="lego-red text-white py-8 px-4 shadow-lg mb-8 relative overflow-hidden">
-        {/* Decorative elements */}
         <div className="absolute top-0 right-0 p-4 opacity-20 text-8xl">
             <i className="fas fa-cubes"></i>
         </div>
@@ -74,16 +72,14 @@ const App: React.FC = () => {
             <button
               type="submit"
               disabled={status === AppStatus.LOADING || !setNumber.trim()}
-              className={`md:self-end h-[60px] px-8 rounded-xl font-bold text-lg flex items-center justify-center gap-3 transition-all ${
-                status === AppStatus.LOADING 
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
-                : 'bg-lego-blue hover:bg-blue-700 text-white shadow-lg hover:shadow-blue-200 active:scale-95'
+              className={`md:self-end h-[60px] px-8 rounded-xl font-bold text-lg flex items-center justify-center gap-3 transition-all lego-blue text-white shadow-lg hover:bg-blue-700 hover:shadow-blue-200 active:scale-95 ${
+                status === AppStatus.LOADING ? 'opacity-70 cursor-not-allowed' : ''
               }`}
             >
               {status === AppStatus.LOADING ? (
                 <>
                   <i className="fas fa-spinner fa-spin"></i>
-                  Construyendo...
+                  Buscando...
                 </>
               ) : (
                 <>
@@ -121,6 +117,20 @@ const App: React.FC = () => {
               content={metadata.tags} 
               icon="fa-tags" 
             />
+            
+            {/* Sources section for Grounding requirements */}
+            {metadata.sources && metadata.sources.length > 0 && (
+              <div className="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <p className="text-xs font-bold text-gray-400 uppercase mb-2">Fuentes verificadas:</p>
+                <div className="flex flex-wrap gap-4">
+                  {metadata.sources.map((source, i) => (
+                    <a key={i} href={source.uri} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-xs hover:underline flex items-center gap-1">
+                      <i className="fas fa-external-link-alt"></i> {source.title}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -140,7 +150,7 @@ const App: React.FC = () => {
 
       {/* Footer Info */}
       <footer className="mt-12 text-center text-gray-400 text-sm">
-        <p>Potenciado por Gemini AI • Creado para la comunidad LEGO</p>
+        <p>Potenciado por Gemini AI con Búsqueda en Google • Creado para la comunidad LEGO</p>
       </footer>
     </div>
   );

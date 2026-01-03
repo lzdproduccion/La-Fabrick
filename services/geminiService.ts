@@ -7,43 +7,54 @@ const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
 export const generateLegoMetadata = async (setNumber: string): Promise<LegoMetadata> => {
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
-    contents: `Genera información optimizada para YouTube sobre el set de LEGO número ${setNumber}. 
+    contents: `Busca información exacta en https://www.lego.com/es-es sobre el set de LEGO número ${setNumber}. 
     
-    INSTRUCCIONES CRÍTICAS:
-    1. Utiliza información oficial de https://www.lego.com/es-es para ser preciso con los detalles del set (piezas, minifiguras, funciones).
-    2. TÍTULO: Debe ser muy emocionante y entusiasta (estilo clickbait de calidad). Usa palabras como "¡INCREÍBLE!", "EL MEJOR", "ÉPICO", "IMPRESCINDIBLE".
-    3. DESCRIPCIÓN: Escribe 3-4 párrafos cortos y atractivos. 
-    4. HASHTAGS: Añade un SALTO DE LÍNEA doble antes de la lista de hashtags al final de la descripción.
-    5. ETIQUETAS: Una lista de palabras clave separadas por comas.
-
-    Ejemplo de Título con Emoción:
-    ¡El MEJOR SET de Navidad! 🎅🛷 LEGO 40499 Trineo de Papá Noel | ¡Review Épica!
+    INSTRUCCIONES DE CONTENIDO:
+    1. TÍTULO: Debe ser muy emocionante, entusiasta y con estilo clickbait de alta calidad. Usa palabras como "¡INCREÍBLE!", "EL MEJOR", "ÉPICO", "IMPRESCINDIBLE".
+    2. DESCRIPCIÓN: Escribe párrafos atractivos que describan las funciones y detalles reales del set.
+    3. HASHTAGS: Añade un SALTO DE LÍNEA doble antes de la lista de hashtags al final de la descripción.
+    4. ETIQUETAS: Una lista de palabras clave separadas por comas.
     
-    Busca el set ${setNumber} y genera el contenido en español.`,
+    Asegúrate de que toda la información sea veraz para el set ${setNumber} y en idioma español.`,
     config: {
+      tools: [{ googleSearch: {} }],
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,
         properties: {
           title: {
             type: Type.STRING,
-            description: "Título SEO optimizado con mucha emoción y emojis. Incluye el número de set."
+            description: "Título SEO muy emocionante con emojis."
           },
           description: {
             type: Type.STRING,
-            description: "Descripción detallada. IMPORTANTE: Deja un espacio en blanco (salto de línea) antes de los hashtags."
+            description: "Descripción detallada con salto de línea antes de los hashtags."
           },
           tags: {
             type: Type.STRING,
             description: "Etiquetas separadas por comas."
           }
         },
-        required: ["title", "description", "tags"],
-        propertyOrdering: ["title", "description", "tags"]
+        required: ["title", "description", "tags"]
       }
     }
   });
 
   const result = JSON.parse(response.text || "{}");
-  return result as LegoMetadata;
+  
+  // Extraer fuentes para cumplir con las reglas de Google Search Grounding
+  const sources: { title: string; uri: string; }[] = [];
+  const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
+  if (chunks) {
+    chunks.forEach((chunk: any) => {
+      if (chunk.web && chunk.web.uri) {
+        sources.push({ title: chunk.web.title || 'Lego.com', uri: chunk.web.uri });
+      }
+    });
+  }
+
+  return {
+    ...result,
+    sources: sources.filter((v, i, a) => a.findIndex(t => t.uri === v.uri) === i) // Unificar fuentes
+  } as LegoMetadata;
 };
