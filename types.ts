@@ -9,6 +9,8 @@ export interface LegoMetadata {
     year: string;
     pieces: string;
     price: string;
+    pricePerPiece: string;
+    saleStatus: string;
   };
   pros: string[];
   cons: string[];

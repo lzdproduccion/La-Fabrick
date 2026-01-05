@@ -10,20 +10,32 @@ export const generateLegoMetadata = async (setNumber: string): Promise<LegoMetad
     contents: `Actúa como un experto consultor de canales de YouTube de LEGO. 
     Tu tarea es investigar y generar metadatos precisos para un vídeo sobre el set de LEGO número: ${setNumber}.
     
-    CRÍTICO: La información DEBE corresponder exactamente al set ${setNumber}. 
-    Utiliza Google Search para encontrar la página oficial en https://www.lego.com/es-es/${setNumber} o buscar específicamente dentro del dominio lego.com para confirmar el nombre exacto, piezas y precio. No mezcles sets.
+    CRÍTICO: La información DEBE corresponder exactamente al estado actual del set ${setNumber} en la web oficial de LEGO España (https://www.lego.com/es-es/).
+    
+    INSTRUCCIONES DE INVESTIGACIÓN (BÚSQUEDA):
+    1. Localiza la página oficial: https://www.lego.com/es-es/product/${setNumber}.
+    2. ESTADO DE VENTA (LITERAL): Debes copiar TEXTUALMENTE la palabra o frase que aparece justo DEBAJO del precio en la web de lego.com/es-es. 
+       - Ejemplos de lo que debes buscar y poner literalmente: "Agotado", "Ya disponible", "Pendientes", "Próximamente", "Agotado temporalmente", "Retirado".
+       - Si además aparece una etiqueta de "Próxima retirada" en la ficha, inclúyelo también (ej: "Agotado - Próxima retirada").
+       - NO traduzcas ni resumas, usa el término exacto de la web.
     
     INSTRUCCIONES DE FORMATO:
-    1. Verifica el nombre oficial, el número de piezas y el precio actual en Euros (€) directamente desde el sitio oficial de LEGO España (lego.com/es-es).
-    2. TÍTULO: Crea un título SEO irresistible con emojis que incluya el nombre oficial del set.
-    3. DESCRIPCIÓN: Una descripción de YouTube completa y profesional. 
+    1. TÍTULO: Crea un título SEO irresistible con emojis que incluya el nombre oficial del set.
+    2. DESCRIPCIÓN: Una descripción de YouTube completa y profesional. 
        ESTRUCTURA OBLIGATORIA: 
-       - Cuerpo de la descripción con detalles técnicos y opinión.
-       - Un salto de línea doble (dos "enters", creando un párrafo vacío).
-       - Los hashtags al final del todo.
-    4. ETIQUETAS: Lista de palabras clave separadas por comas.
-    5. DATOS TÉCNICOS: Nombre oficial exacto del set ${setNumber}, tema (Star Wars, Technic, etc.), año, piezas y precio oficial en España.
-    6. ANÁLISIS: Proporciona 3 Pros y 3 Contras reales basados en la construcción y diseño de este set específico.
+       - Cuerpo de la descripción detallado.
+       - UN SALTO DE LÍNEA DOBLE (presiona enter dos veces, dejando un espacio vacío real) justo antes de los hashtags.
+       - Sección de hashtags al final (mínimo 3).
+    3. ETIQUETAS: Lista de palabras clave separadas por comas.
+    4. DATOS TÉCNICOS: 
+       - Nombre oficial exacto.
+       - Tema (Star Wars, Technic, Icons, etc.).
+       - Año de lanzamiento.
+       - Número de piezas.
+       - Precio oficial en España (€).
+       - PRECIO POR PIEZA: Calcula el precio oficial dividido por el número de piezas.
+       - ESTADO DE VENTA: EL TEXTO LITERAL que aparece bajo el precio en lego.com/es-es.
+    5. ANÁLISIS: Proporciona 3 Pros y 3 Contras reales basados en la construcción y diseño de este set específico.
     
     Todo el contenido debe estar en ESPAÑOL.`,
     config: {
@@ -42,9 +54,11 @@ export const generateLegoMetadata = async (setNumber: string): Promise<LegoMetad
               theme: { type: Type.STRING },
               year: { type: Type.STRING },
               pieces: { type: Type.STRING },
-              price: { type: Type.STRING }
+              price: { type: Type.STRING },
+              pricePerPiece: { type: Type.STRING },
+              saleStatus: { type: Type.STRING }
             },
-            required: ["name", "theme", "year", "pieces", "price"]
+            required: ["name", "theme", "year", "pieces", "price", "pricePerPiece", "saleStatus"]
           },
           pros: {
             type: Type.ARRAY,

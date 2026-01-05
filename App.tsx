@@ -78,7 +78,7 @@ const App: React.FC = () => {
               ) : (
                 <>
                   <i className="fas fa-bolt"></i>
-                  GENERAR METADATOS
+                  GENERAR INFO
                 </>
               )}
             </button>
@@ -121,7 +121,7 @@ const App: React.FC = () => {
                 <i className="fas fa-tag"></i> Ficha Técnica
               </h3>
               <h2 className="text-3xl font-[950] mb-6 leading-none italic">{metadata.setFacts.name}</h2>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 <div className="bg-white/10 p-4 rounded-2xl backdrop-blur-sm">
                   <p className="text-[10px] uppercase font-black opacity-70">Línea/Tema</p>
                   <p className="font-bold text-lg">{metadata.setFacts.theme}</p>
@@ -137,6 +137,14 @@ const App: React.FC = () => {
                 <div className="bg-white/10 p-4 rounded-2xl backdrop-blur-sm">
                   <p className="text-[10px] uppercase font-black opacity-70">Precio aprox.</p>
                   <p className="font-bold text-lg">{metadata.setFacts.price}</p>
+                </div>
+                <div className="bg-white/10 p-4 rounded-2xl backdrop-blur-sm">
+                  <p className="text-[10px] uppercase font-black opacity-70">Precio/Pieza</p>
+                  <p className="font-bold text-lg">{metadata.setFacts.pricePerPiece}</p>
+                </div>
+                <div className="bg-white/10 p-4 rounded-2xl backdrop-blur-sm">
+                  <p className="text-[10px] uppercase font-black opacity-70">Estado</p>
+                  <p className="font-bold text-lg">{metadata.setFacts.saleStatus}</p>
                 </div>
               </div>
             </div>
