@@ -3,6 +3,15 @@ export interface LegoMetadata {
   title: string;
   description: string;
   tags: string;
+  setFacts: {
+    name: string;
+    theme: string;
+    year: string;
+    pieces: string;
+    price: string;
+  };
+  pros: string[];
+  cons: string[];
   sources?: { title: string; uri: string; }[];
 }
 

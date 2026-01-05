@@ -2,69 +2,80 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { LegoMetadata } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
-
 export const generateLegoMetadata = async (setNumber: string): Promise<LegoMetadata> => {
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+  
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
-    contents: `Genera información optimizada para YouTube sobre el set de LEGO número ${setNumber}. 
+    contents: `Actúa como un experto consultor de canales de YouTube de LEGO. 
+    Tu tarea es investigar y generar metadatos precisos para un vídeo sobre el set de LEGO número: ${setNumber}.
     
-    INSTRUCCIONES:
-    1. Utiliza información REAL de https://www.lego.com/es-es para ser preciso con los detalles.
-    2. TÍTULO: Debe ser muy emocionante y entusiasta (estilo clickbait de calidad).
-    3. DESCRIPCIÓN: Escribe párrafos atractivos y entusiastas en ESPAÑOL.
-    4. HASHTAGS: Añade un SALTO DE PÁGINA (doble salto de línea) antes de la lista de hashtags al final de la descripción.
-    5. ETIQUETAS: Una lista de palabras clave separadas por comas.
+    CRÍTICO: La información DEBE corresponder exactamente al set ${setNumber}. 
+    Utiliza Google Search para encontrar la página oficial en https://www.lego.com/es-es/${setNumber} o buscar específicamente dentro del dominio lego.com para confirmar el nombre exacto, piezas y precio. No mezcles sets.
     
-    Busca específicamente el set LEGO ${setNumber} y genera el contenido en español.`,
+    INSTRUCCIONES DE FORMATO:
+    1. Verifica el nombre oficial, el número de piezas y el precio actual en Euros (€) directamente desde el sitio oficial de LEGO España (lego.com/es-es).
+    2. TÍTULO: Crea un título SEO irresistible con emojis que incluya el nombre oficial del set.
+    3. DESCRIPCIÓN: Una descripción de YouTube completa y profesional. 
+       ESTRUCTURA OBLIGATORIA: 
+       - Cuerpo de la descripción con detalles técnicos y opinión.
+       - Un salto de línea doble (dos "enters", creando un párrafo vacío).
+       - Los hashtags al final del todo.
+    4. ETIQUETAS: Lista de palabras clave separadas por comas.
+    5. DATOS TÉCNICOS: Nombre oficial exacto del set ${setNumber}, tema (Star Wars, Technic, etc.), año, piezas y precio oficial en España.
+    6. ANÁLISIS: Proporciona 3 Pros y 3 Contras reales basados en la construcción y diseño de este set específico.
+    
+    Todo el contenido debe estar en ESPAÑOL.`,
     config: {
       tools: [{ googleSearch: {} }],
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,
         properties: {
-          title: {
-            type: Type.STRING,
-            description: "Título SEO optimizado con mucha emoción y emojis."
+          title: { type: Type.STRING },
+          description: { type: Type.STRING },
+          tags: { type: Type.STRING },
+          setFacts: {
+            type: Type.OBJECT,
+            properties: {
+              name: { type: Type.STRING },
+              theme: { type: Type.STRING },
+              year: { type: Type.STRING },
+              pieces: { type: Type.STRING },
+              price: { type: Type.STRING }
+            },
+            required: ["name", "theme", "year", "pieces", "price"]
           },
-          description: {
-            type: Type.STRING,
-            description: "Descripción detallada con salto de línea antes de los hashtags."
+          pros: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING }
           },
-          tags: {
-            type: Type.STRING,
-            description: "Etiquetas separadas por comas."
+          cons: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING }
           }
         },
-        required: ["title", "description", "tags"]
+        required: ["title", "description", "tags", "setFacts", "pros", "cons"]
       }
     }
   });
 
   let result;
   try {
-    const rawText = response.text || "{}";
-    result = JSON.parse(rawText);
+    result = JSON.parse(response.text || "{}");
   } catch (e) {
-    console.error("Error parseando la respuesta de la IA:", e);
-    throw new Error("La respuesta recibida no tiene el formato correcto. Inténtalo de nuevo.");
+    throw new Error("Error al procesar la respuesta de la IA. Por favor, intenta de nuevo.");
   }
   
   const sources: { title: string; uri: string; }[] = [];
   const grounding = response.candidates?.[0]?.groundingMetadata;
   if (grounding?.groundingChunks) {
     grounding.groundingChunks.forEach((chunk: any) => {
-      if (chunk.web && chunk.web.uri) {
-        sources.push({ 
-          title: chunk.web.title || 'Lego.com', 
-          uri: chunk.web.uri 
-        });
+      if (chunk.web) {
+        sources.push({ title: chunk.web.title || 'Información de LEGO', uri: chunk.web.uri });
       }
     });
   }
 
-  return {
-    ...result,
-    sources: sources.filter((v, i, a) => a.findIndex(t => t.uri === v.uri) === i)
-  } as LegoMetadata;
+  return { ...result, sources };
 };
